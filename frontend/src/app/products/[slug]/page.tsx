@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { ApiError, apiRequest } from '@/lib/api';
 import { formatPrice, Product, ProductVariant } from '@/lib/catalog';
 
-export default function ProductDetailPage() {
+function ProductDetailContent() {
   const params = useParams<{ slug: string }>();
   const [product, setProduct] = useState<Product | null>(null);
   const [selectedVariant, setSelectedVariant] =
@@ -129,5 +129,19 @@ export default function ProductDetailPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ProductDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto mt-16 max-w-4xl px-4 text-center text-sm text-zinc-500">
+          Loading product...
+        </div>
+      }
+    >
+      <ProductDetailContent />
+    </Suspense>
   );
 }
