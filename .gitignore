@@ -36,3 +36,7 @@ Thumbs.db
 
 # Local project notes
 .internal/
+
+# Local uploaded media
+uploads/
+
