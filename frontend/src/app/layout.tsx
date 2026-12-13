@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Navbar } from "@/components/navbar";
 import { AuthProvider } from "@/context/auth-context";
+import { CartProvider } from "@/context/cart-context";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -27,8 +28,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-zinc-50 text-zinc-900">
         <AuthProvider>
-          <Navbar />
-          <main className="flex-1">{children}</main>
+          <CartProvider>
+            <Navbar />
+            <main className="flex-1">{children}</main>
+          </CartProvider>
         </AuthProvider>
       </body>
     </html>
