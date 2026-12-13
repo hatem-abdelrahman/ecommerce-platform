@@ -31,11 +31,38 @@ export class ProductsService {
     const limit = query.limit ?? 20;
     const skip = (page - 1) * limit;
 
+    const variantFilter: Prisma.ProductVariantWhereInput = {
+      isActive: true,
+      deletedAt: null,
+      ...(query.inStock ? { stock: { gt: 0 } } : {}),
+      ...(query.minPriceCents !== undefined || query.maxPriceCents !== undefined
+        ? {
+            priceCents: {
+              ...(query.minPriceCents !== undefined
+                ? { gte: query.minPriceCents }
+                : {}),
+              ...(query.maxPriceCents !== undefined
+                ? { lte: query.maxPriceCents }
+                : {}),
+            },
+          }
+        : {}),
+    };
+
     const where: Prisma.ProductWhereInput = {
       isActive: true,
       deletedAt: null,
-      category: { isActive: true, deletedAt: null },
-      ...(query.category ? { category: { slug: query.category, isActive: true, deletedAt: null } } : {}),
+      category: query.category
+        ? { slug: query.category, isActive: true, deletedAt: null }
+        : { isActive: true, deletedAt: null },
+      ...(query.brand
+        ? { brand: { equals: query.brand, mode: 'insensitive' } }
+        : {}),
+      ...(query.inStock ||
+      query.minPriceCents !== undefined ||
+      query.maxPriceCents !== undefined
+        ? { variants: { some: variantFilter } }
+        : {}),
       ...(query.search
         ? {
             OR: [
@@ -47,20 +74,40 @@ export class ProductsService {
         : {}),
     };
 
+    const include = {
+      category: { select: { id: true, name: true, slug: true } },
+      variants: {
+        where: { isActive: true, deletedAt: null },
+        orderBy: { priceCents: 'asc' as const },
+      },
+      images: { orderBy: { sortOrder: 'asc' as const } },
+    };
+
+    if (query.sort === 'price_asc' || query.sort === 'price_desc') {
+      const allMatching = await this.prisma.product.findMany({
+        where,
+        include,
+      });
+      allMatching.sort((a, b) => {
+        const priceA = a.variants[0]?.priceCents ?? 0;
+        const priceB = b.variants[0]?.priceCents ?? 0;
+        return query.sort === 'price_asc' ? priceA - priceB : priceB - priceA;
+      });
+      return {
+        items: allMatching.slice(skip, skip + limit),
+        total: allMatching.length,
+        page,
+        limit,
+      };
+    }
+
     const [items, total] = await this.prisma.$transaction([
       this.prisma.product.findMany({
         where,
         skip,
         take: limit,
         orderBy: { createdAt: 'desc' },
-        include: {
-          category: { select: { id: true, name: true, slug: true } },
-          variants: {
-            where: { isActive: true, deletedAt: null },
-            orderBy: { priceCents: 'asc' },
-          },
-          images: { orderBy: { sortOrder: 'asc' } },
-        },
+        include,
       }),
       this.prisma.product.count({ where }),
     ]);

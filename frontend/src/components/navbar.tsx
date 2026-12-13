@@ -2,9 +2,11 @@
 
 import Link from 'next/link';
 import { useAuth } from '@/context/auth-context';
+import { useCart } from '@/context/cart-context';
 
 export function Navbar() {
   const { user, logout, isLoading } = useAuth();
+  const { totalItems } = useCart();
 
   return (
     <header className="border-b border-zinc-200 bg-white">
@@ -19,6 +21,14 @@ export function Navbar() {
           >
             Products
           </Link>
+          {user && (
+            <Link
+              href="/wishlist"
+              className="text-sm font-medium text-zinc-600 hover:text-zinc-900"
+            >
+              Wishlist
+            </Link>
+          )}
           {user?.role === 'ADMIN' && (
             <Link
               href="/admin/catalog"
@@ -29,6 +39,12 @@ export function Navbar() {
           )}
         </div>
         <div className="flex items-center gap-4 text-sm">
+          <Link
+            href="/cart"
+            className="font-medium text-zinc-700 hover:text-zinc-900"
+          >
+            Cart ({totalItems})
+          </Link>
           {isLoading ? (
             <span className="text-zinc-400">Loading...</span>
           ) : user ? (

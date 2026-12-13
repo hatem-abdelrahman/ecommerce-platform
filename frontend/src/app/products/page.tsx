@@ -15,6 +15,12 @@ export default function ProductsPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('');
   const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<'newest' | 'price_asc' | 'price_desc'>(
+    'newest',
+  );
+  const [inStockOnly, setInStockOnly] = useState(false);
+  const [minPriceDollars, setMinPriceDollars] = useState('');
+  const [maxPriceDollars, setMaxPriceDollars] = useState('');
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -26,9 +32,23 @@ export default function ProductsPage() {
       const params = new URLSearchParams({
         page: String(page),
         limit: String(limit),
+        sort,
       });
       if (selectedCategory) params.set('category', selectedCategory);
       if (search.trim()) params.set('search', search.trim());
+      if (inStockOnly) params.set('inStock', 'true');
+      if (minPriceDollars.trim()) {
+        params.set(
+          'minPriceCents',
+          String(Math.round(Number(minPriceDollars) * 100)),
+        );
+      }
+      if (maxPriceDollars.trim()) {
+        params.set(
+          'maxPriceCents',
+          String(Math.round(Number(maxPriceDollars) * 100)),
+        );
+      }
 
       const data = await apiRequest<PaginatedProducts>(
         `/products?${params.toString()}`,
@@ -40,7 +60,15 @@ export default function ProductsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, selectedCategory, search]);
+  }, [
+    page,
+    selectedCategory,
+    search,
+    sort,
+    inStockOnly,
+    minPriceDollars,
+    maxPriceDollars,
+  ]);
 
   useEffect(() => {
     apiRequest<Category[]>('/categories')
@@ -56,34 +84,88 @@ export default function ProductsPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-semibold">Products</h1>
-        <div className="flex gap-2">
-          <select
-            value={selectedCategory}
-            onChange={(e) => {
-              setSelectedCategory(e.target.value);
-              setPage(1);
-            }}
-            className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm"
-          >
-            <option value="">All Categories</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.slug}>
-                {cat.name}
-              </option>
-            ))}
-          </select>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h1 className="text-2xl font-semibold">Products ({total})</h1>
+          <div className="flex flex-wrap gap-2">
+            <select
+              value={selectedCategory}
+              onChange={(e) => {
+                setSelectedCategory(e.target.value);
+                setPage(1);
+              }}
+              className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm"
+            >
+              <option value="">All Categories</option>
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.slug}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={sort}
+              onChange={(e) => {
+                setSort(
+                  e.target.value as 'newest' | 'price_asc' | 'price_desc',
+                );
+                setPage(1);
+              }}
+              className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm"
+            >
+              <option value="newest">Newest</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+            </select>
+
+            <input
+              type="search"
+              placeholder="Search products..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 text-sm">
           <input
-            type="search"
-            placeholder="Search products..."
-            value={search}
+            type="number"
+            min={0}
+            placeholder="Min $"
+            value={minPriceDollars}
             onChange={(e) => {
-              setSearch(e.target.value);
+              setMinPriceDollars(e.target.value);
               setPage(1);
             }}
-            className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm"
+            className="w-24 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5"
           />
+          <input
+            type="number"
+            min={0}
+            placeholder="Max $"
+            value={maxPriceDollars}
+            onChange={(e) => {
+              setMaxPriceDollars(e.target.value);
+              setPage(1);
+            }}
+            className="w-24 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5"
+          />
+          <label className="flex items-center gap-1.5 text-zinc-700">
+            <input
+              type="checkbox"
+              checked={inStockOnly}
+              onChange={(e) => {
+                setInStockOnly(e.target.checked);
+                setPage(1);
+              }}
+            />
+            In stock only
+          </label>
         </div>
       </div>
 
