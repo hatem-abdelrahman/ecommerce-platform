@@ -3,6 +3,7 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
+import { createHash } from 'crypto';
 import { CartService } from '../cart/cart.service';
 import { InventoryService } from '../inventory/inventory.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -62,12 +63,6 @@ describe('OrdersService', () => {
 
   it('returns existing order on duplicate Idempotency-Key without deducting stock', async () => {
     const existingOrder = { id: 'order-1', orderNumber: 'ORD-1', items: [] };
-    tx.idempotencyRecord.findUnique.mockResolvedValue({
-      orderId: 'order-1',
-      requestHash: expect.any(String),
-    });
-    // Use exact hash by running a quick check or mocking mismatch separately:
-    const { createHash } = await import('crypto');
     const hash = createHash('sha256')
       .update(JSON.stringify({ shippingAddressId: 'addr-1' }))
       .digest('hex');
