@@ -132,13 +132,17 @@ export default function CartPage() {
                 Remove or adjust unavailable items before checkout.
               </p>
             )}
-            <button
-              type="button"
-              disabled={hasUnavailableItems}
-              className="mt-5 w-full rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
+            <Link
+              href={hasUnavailableItems ? '#' : '/checkout'}
+              aria-disabled={hasUnavailableItems}
+              className={`mt-5 block w-full rounded-md bg-zinc-900 px-4 py-2 text-center text-sm font-medium text-white ${
+                hasUnavailableItems
+                  ? 'pointer-events-none opacity-40'
+                  : 'hover:bg-zinc-800'
+              }`}
             >
-              Proceed to Checkout (Milestone 5)
-            </button>
+              Proceed to Checkout
+            </Link>
           </div>
         </div>
       )}
