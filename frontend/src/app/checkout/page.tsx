@@ -54,9 +54,11 @@ export default function CheckoutPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const idempotencyKeyRef = useRef<string>(
-    typeof crypto !== 'undefined' ? crypto.randomUUID() : String(Date.now()),
-  );
+  const idempotencyKeyRef = useRef<string>('');
+
+  useEffect(() => {
+    idempotencyKeyRef.current = crypto.randomUUID();
+  }, []);
 
   const loadCheckoutData = useCallback(async () => {
     if (!accessToken) return;
