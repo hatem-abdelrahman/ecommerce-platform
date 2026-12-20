@@ -339,6 +339,26 @@ async function main(): Promise<void> {
     });
   }
 
+  const aliceAddresses = await prisma.address.count({
+    where: { userId: alice.id, deletedAt: null },
+  });
+  if (aliceAddresses === 0) {
+    await prisma.address.create({
+      data: {
+        userId: alice.id,
+        label: 'Home',
+        fullName: 'Alice Johnson',
+        phone: '+1-512-555-0142',
+        line1: '742 Evergreen Terrace',
+        city: 'Austin',
+        state: 'TX',
+        postalCode: '78701',
+        country: 'US',
+        isDefault: true,
+      },
+    });
+  }
+
   console.log(`Seed complete. Admin: ${admin.email}, Customer: ${alice.email}`);
 }
 

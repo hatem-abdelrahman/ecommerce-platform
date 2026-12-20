@@ -22,12 +22,20 @@ export function Navbar() {
             Products
           </Link>
           {user && (
-            <Link
-              href="/wishlist"
-              className="text-sm font-medium text-zinc-600 hover:text-zinc-900"
-            >
-              Wishlist
-            </Link>
+            <>
+              <Link
+                href="/wishlist"
+                className="text-sm font-medium text-zinc-600 hover:text-zinc-900"
+              >
+                Wishlist
+              </Link>
+              <Link
+                href="/orders"
+                className="text-sm font-medium text-zinc-600 hover:text-zinc-900"
+              >
+                Orders
+              </Link>
+            </>
           )}
           {user?.role === 'ADMIN' && (
             <Link
