@@ -8,11 +8,22 @@ import { OrderStatus, PaymentStatus, Prisma } from '@prisma/client';
 import { createHash, randomBytes, randomUUID } from 'crypto';
 import { CartService } from '../cart/cart.service';
 import { InventoryService } from '../inventory/inventory.service';
+import { PaymentsService } from '../payments/payments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCheckoutDto } from './dto/checkout.dto';
+import { UpdateOrderStatusDto } from './dto/order-actions.dto';
 
 export const FLAT_SHIPPING_CENTS = 1000; // $10.00
 export const FREE_SHIPPING_THRESHOLD_CENTS = 10000; // $100.00
+
+export const ALLOWED_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  [OrderStatus.PENDING_PAYMENT]: [OrderStatus.PAID, OrderStatus.CANCELLED],
+  [OrderStatus.PAID]: [OrderStatus.PROCESSING, OrderStatus.CANCELLED],
+  [OrderStatus.PROCESSING]: [OrderStatus.SHIPPED, OrderStatus.CANCELLED],
+  [OrderStatus.SHIPPED]: [OrderStatus.DELIVERED],
+  [OrderStatus.DELIVERED]: [],
+  [OrderStatus.CANCELLED]: [],
+};
 
 export function calculateShippingCents(subtotalCents: number): number {
   if (subtotalCents <= 0) return 0;
@@ -27,6 +38,7 @@ export class OrdersService {
     private readonly prisma: PrismaService,
     private readonly inventoryService: InventoryService,
     private readonly cartService: CartService,
+    private readonly paymentsService: PaymentsService,
   ) {}
 
   async getCheckoutPreview(userId: string) {
@@ -244,12 +256,193 @@ export class OrdersService {
   async getMyOrder(userId: string, orderId: string) {
     const order = await this.prisma.order.findFirst({
       where: { id: orderId, userId },
-      include: { items: true },
+      include: {
+        items: true,
+        payments: {
+          orderBy: { createdAt: 'desc' },
+          select: {
+            id: true,
+            provider: true,
+            providerPaymentIntentId: true,
+            amountCents: true,
+            currency: true,
+            status: true,
+            failureReason: true,
+            createdAt: true,
+          },
+        },
+      },
     });
     if (!order) {
       throw new NotFoundException('Order not found');
     }
     return order;
+  }
+
+  async cancelMyOrder(userId: string, orderId: string, reason?: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const order = await tx.order.findFirst({
+        where: { id: orderId, userId },
+        include: { items: true },
+      });
+      if (!order) {
+        throw new NotFoundException('Order not found');
+      }
+
+      const cancellable: OrderStatus[] = [
+        OrderStatus.PENDING_PAYMENT,
+        OrderStatus.PAID,
+        OrderStatus.PROCESSING,
+      ];
+      if (!cancellable.includes(order.status)) {
+        throw new ConflictException(
+          `Order cannot be cancelled in status ${order.status}`,
+        );
+      }
+
+      const updated = await tx.order.updateMany({
+        where: {
+          id: order.id,
+          userId,
+          status: { in: cancellable },
+        },
+        data: {
+          status: OrderStatus.CANCELLED,
+          cancelledAt: new Date(),
+          cancelReason: reason ?? 'Cancelled by customer',
+        },
+      });
+      if (updated.count === 0) {
+        throw new ConflictException('Order status changed concurrently');
+      }
+
+      await tx.payment.updateMany({
+        where: { orderId: order.id, status: PaymentStatus.PENDING },
+        data: { status: PaymentStatus.CANCELLED },
+      });
+
+      if (order.paymentStatus === PaymentStatus.SUCCEEDED) {
+        await this.paymentsService.refundOrderPaymentInTx(
+          tx,
+          order.id,
+          reason ?? 'Customer order cancellation',
+        );
+      }
+
+      await this.inventoryService.restoreStockInTx(
+        tx,
+        order.items
+          .filter((i) => i.variantId !== null)
+          .map((i) => ({
+            variantId: i.variantId as string,
+            sku: i.sku,
+            quantity: i.quantity,
+          })),
+        order.id,
+      );
+
+      return tx.order.findUniqueOrThrow({
+        where: { id: order.id },
+        include: { items: true },
+      });
+    });
+  }
+
+  async listAllOrdersAdmin(status?: OrderStatus) {
+    return this.prisma.order.findMany({
+      where: status ? { status } : {},
+      orderBy: { createdAt: 'desc' },
+      include: {
+        user: {
+          select: { id: true, email: true, firstName: true, lastName: true },
+        },
+        items: true,
+      },
+    });
+  }
+
+  async updateOrderStatusAdmin(orderId: string, dto: UpdateOrderStatusDto) {
+    return this.prisma.$transaction(async (tx) => {
+      const order = await tx.order.findUnique({
+        where: { id: orderId },
+        include: { items: true },
+      });
+      if (!order) {
+        throw new NotFoundException('Order not found');
+      }
+
+      const allowed = ALLOWED_ORDER_TRANSITIONS[order.status] ?? [];
+      if (!allowed.includes(dto.status)) {
+        throw new BadRequestException(
+          `Invalid order status transition from ${order.status} to ${dto.status}`,
+        );
+      }
+
+      if (
+        dto.status === OrderStatus.SHIPPED &&
+        (!dto.trackingCarrier || !dto.trackingNumber)
+      ) {
+        throw new BadRequestException(
+          'trackingCarrier and trackingNumber are required when shipping an order',
+        );
+      }
+
+      const updated = await tx.order.updateMany({
+        where: { id: order.id, status: order.status },
+        data: {
+          status: dto.status,
+          ...(dto.status === OrderStatus.SHIPPED
+            ? {
+                trackingCarrier: dto.trackingCarrier,
+                trackingNumber: dto.trackingNumber,
+                shippedAt: new Date(),
+              }
+            : {}),
+          ...(dto.status === OrderStatus.DELIVERED
+            ? { deliveredAt: new Date() }
+            : {}),
+          ...(dto.status === OrderStatus.CANCELLED
+            ? {
+                cancelledAt: new Date(),
+                cancelReason: dto.reason ?? 'Cancelled by admin',
+              }
+            : {}),
+        },
+      });
+      if (updated.count === 0) {
+        throw new ConflictException('Order status changed concurrently');
+      }
+
+      if (dto.status === OrderStatus.CANCELLED) {
+        await tx.payment.updateMany({
+          where: { orderId: order.id, status: PaymentStatus.PENDING },
+          data: { status: PaymentStatus.CANCELLED },
+        });
+        if (order.paymentStatus === PaymentStatus.SUCCEEDED) {
+          await this.paymentsService.refundOrderPaymentInTx(
+            tx,
+            order.id,
+            dto.reason ?? 'Admin order cancellation',
+          );
+        }
+        await this.inventoryService.restoreStockInTx(
+          tx,
+          order.items
+            .filter((i) => i.variantId !== null)
+            .map((i) => ({
+              variantId: i.variantId as string,
+              sku: i.sku,
+              quantity: i.quantity,
+            })),
+          order.id,
+        );
+      }
+
+      return tx.order.findUniqueOrThrow({
+        where: { id: order.id },
+        include: { items: true },
+      });
+    });
   }
 
   private generateOrderNumber(): string {
