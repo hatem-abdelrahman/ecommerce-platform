@@ -5,26 +5,35 @@ import {
   Headers,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
+import { OrderStatus, Role } from '@prisma/client';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
 import { CreateCheckoutDto } from './dto/checkout.dto';
+import {
+  CancelOrderDto,
+  UpdateOrderStatusDto,
+} from './dto/order-actions.dto';
 import { OrdersService } from './orders.service';
 
-@UseGuards(JwtAuthGuard)
-@Controller('orders')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Controller()
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
-  @Get('checkout-preview')
+  @Get('orders/checkout-preview')
   getCheckoutPreview(@CurrentUser() user: AuthenticatedUser) {
     return this.ordersService.getCheckoutPreview(user.id);
   }
 
-  @Post('checkout')
+  @Post('orders/checkout')
   checkout(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateCheckoutDto,
@@ -33,16 +42,40 @@ export class OrdersController {
     return this.ordersService.checkout(user.id, dto, idempotencyKey);
   }
 
-  @Get()
+  @Get('orders')
   listMyOrders(@CurrentUser() user: AuthenticatedUser) {
     return this.ordersService.listMyOrders(user.id);
   }
 
-  @Get(':id')
+  @Get('orders/:id')
   getMyOrder(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.ordersService.getMyOrder(user.id, id);
+  }
+
+  @Post('orders/:id/cancel')
+  cancelMyOrder(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CancelOrderDto,
+  ) {
+    return this.ordersService.cancelMyOrder(user.id, id, dto.reason);
+  }
+
+  @Roles(Role.ADMIN)
+  @Get('admin/orders')
+  listAllAdmin(@Query('status') status?: OrderStatus) {
+    return this.ordersService.listAllOrdersAdmin(status);
+  }
+
+  @Roles(Role.ADMIN)
+  @Patch('admin/orders/:id/status')
+  updateStatusAdmin(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateOrderStatusDto,
+  ) {
+    return this.ordersService.updateOrderStatusAdmin(id, dto);
   }
 }
