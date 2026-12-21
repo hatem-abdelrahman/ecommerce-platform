@@ -38,12 +38,20 @@ export function Navbar() {
             </>
           )}
           {user?.role === 'ADMIN' && (
-            <Link
-              href="/admin/catalog"
-              className="text-sm font-medium text-zinc-600 hover:text-zinc-900"
-            >
-              Admin Catalog
-            </Link>
+            <>
+              <Link
+                href="/admin/catalog"
+                className="text-sm font-medium text-zinc-600 hover:text-zinc-900"
+              >
+                Admin Catalog
+              </Link>
+              <Link
+                href="/admin/orders"
+                className="text-sm font-medium text-zinc-600 hover:text-zinc-900"
+              >
+                Admin Orders
+              </Link>
+            </>
           )}
         </div>
         <div className="flex items-center gap-4 text-sm">
