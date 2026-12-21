@@ -30,7 +30,14 @@ enum PaymentStatus {
   PENDING
   SUCCEEDED
   FAILED
+  CANCELLED
   REFUNDED
+}
+
+enum RefundStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
 }
 
 enum InventoryMovementReason {
@@ -226,7 +233,14 @@ model Order {
   shippingState      String?
   shippingPostalCode String
   shippingCountry    String
+  trackingCarrier    String?
+  trackingNumber     String?
+  shippedAt          DateTime?
+  deliveredAt        DateTime?
+  cancelledAt        DateTime?
+  cancelReason       String?
   items              OrderItem[]
+  payments           Payment[]
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
 
@@ -278,6 +292,50 @@ model IdempotencyRecord {
 
   @@unique([userId, scope, key])
   @@index([createdAt])
+}
+
+model Payment {
+  id                      String        @id @default(uuid())
+  orderId                 String
+  order                   Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  provider                String        @default("STRIPE")
+  providerPaymentIntentId String        @unique
+  clientSecret            String?
+  amountCents             Int
+  currency                String        @default("USD")
+  status                  PaymentStatus @default(PENDING)
+  failureReason           String?
+  idempotencyKey          String
+  refunds                 Refund[]
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
+
+  @@unique([orderId, idempotencyKey])
+  @@index([orderId])
+}
+
+model Refund {
+  id               String       @id @default(uuid())
+  paymentId        String
+  payment          Payment      @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  providerRefundId String?      @unique
+  amountCents      Int
+  reason           String?
+  status           RefundStatus @default(PENDING)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@index([paymentId])
+}
+
+model WebhookEvent {
+  id          String   @id @default(uuid())
+  provider    String
+  eventId     String
+  eventType   String
+  processedAt DateTime @default(now())
+
+  @@unique([provider, eventId])
 }
 
 model ProductImage {
