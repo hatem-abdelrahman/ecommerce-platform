@@ -130,7 +130,17 @@ export class PaymentsService {
       throw new BadRequestException('Invalid webhook signature');
     }
 
-    return this.processWebhookEvent(event.id, event.type, event.data.object);
+    return this.processWebhookEvent(
+      event.id,
+      event.type,
+      event.data.object as unknown as {
+        id?: string;
+        amount?: number;
+        amount_received?: number;
+        currency?: string;
+        last_payment_error?: { message?: string | null } | null;
+      },
+    );
   }
 
   async simulateDevPayment(userId: string, dto: SimulateDevPaymentDto) {
@@ -182,7 +192,7 @@ export class PaymentsService {
       amount?: number;
       amount_received?: number;
       currency?: string;
-      last_payment_error?: { message?: string };
+      last_payment_error?: { message?: string | null } | null;
     },
     provider = 'STRIPE',
   ) {
