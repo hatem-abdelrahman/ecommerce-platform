@@ -66,6 +66,7 @@ model User {
   addresses       Address[]
   orders          Order[]
   idempotencyKeys IdempotencyRecord[]
+  auditLogs       AdminAuditLog[]
 
   @@index([email])
 }
@@ -336,6 +337,21 @@ model WebhookEvent {
   processedAt DateTime @default(now())
 
   @@unique([provider, eventId])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(uuid())
+  actorId    String
+  actor      User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  action     String
+  targetType String
+  targetId   String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([targetType, targetId])
+  @@index([createdAt])
 }
 
 model ProductImage {
