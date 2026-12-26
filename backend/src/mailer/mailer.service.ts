@@ -7,7 +7,7 @@ export class MailerService {
 
   constructor(private readonly configService: ConfigService) {}
 
-  async sendEmailVerification(email: string, rawToken: string): Promise<void> {
+  sendEmailVerification(email: string, rawToken: string): Promise<void> {
     const appUrl = this.configService.get<string>(
       'APP_URL',
       'http://localhost:3000',
@@ -18,13 +18,14 @@ export class MailerService {
       this.logger.log(
         `[DEV MAILER] Verification link for ${email}: ${verifyUrl}`,
       );
-      return;
+      return Promise.resolve();
     }
 
     this.logger.log(`Verification email queued for ${email}`);
+    return Promise.resolve();
   }
 
-  async sendPasswordReset(email: string, rawToken: string): Promise<void> {
+  sendPasswordReset(email: string, rawToken: string): Promise<void> {
     const appUrl = this.configService.get<string>(
       'APP_URL',
       'http://localhost:3000',
@@ -35,9 +36,10 @@ export class MailerService {
       this.logger.log(
         `[DEV MAILER] Password reset link for ${email}: ${resetUrl}`,
       );
-      return;
+      return Promise.resolve();
     }
 
     this.logger.log(`Password reset email queued for ${email}`);
+    return Promise.resolve();
   }
 }

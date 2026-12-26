@@ -18,10 +18,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { AuditService } from '../audit/audit.service';
 import { CreateCheckoutDto } from './dto/checkout.dto';
-import {
-  CancelOrderDto,
-  UpdateOrderStatusDto,
-} from './dto/order-actions.dto';
+import { CancelOrderDto, UpdateOrderStatusDto } from './dto/order-actions.dto';
 import { OrdersService } from './orders.service';
 
 @UseGuards(JwtAuthGuard, RolesGuard)

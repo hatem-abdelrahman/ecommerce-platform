@@ -38,7 +38,11 @@ export class InventoryController {
       action: 'STOCK_ADJUSTED',
       targetType: 'ProductVariant',
       targetId: variantId,
-      metadata: { delta: dto.delta, reason: dto.reason, stockAfter: result.stock },
+      metadata: {
+        delta: dto.delta,
+        reason: dto.reason,
+        stockAfter: result.stock,
+      },
     });
     return result;
   }

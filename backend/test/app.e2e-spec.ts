@@ -46,7 +46,9 @@ describe('API Security, Validation & Core Flows (e2e)', () => {
       $connect: jest.fn().mockResolvedValue(undefined),
       $disconnect: jest.fn().mockResolvedValue(undefined),
       $transaction: jest.fn((ops: unknown) =>
-        Array.isArray(ops) ? Promise.all(ops) : (ops as (tx: unknown) => unknown)(prismaMock),
+        Array.isArray(ops)
+          ? Promise.all(ops)
+          : (ops as (tx: unknown) => unknown)(prismaMock),
       ),
       user: {
         findUnique: jest.fn(),
@@ -95,8 +97,9 @@ describe('API Security, Validation & Core Flows (e2e)', () => {
       .get('/api/v1/health')
       .expect(200);
 
-    expect(res.body.status).toBe('ok');
-    expect(res.body.database).toBe('up');
+    const body = res.body as { status: string; database: string };
+    expect(body.status).toBe('ok');
+    expect(body.database).toBe('up');
     expect(res.headers['x-request-id']).toBeDefined();
   });
 
@@ -112,7 +115,8 @@ describe('API Security, Validation & Core Flows (e2e)', () => {
       })
       .expect(400);
 
-    expect(JSON.stringify(res.body.message)).toContain('role');
+    const body = res.body as { message: string | string[] };
+    expect(JSON.stringify(body.message)).toContain('role');
   });
 
   it('GET /api/v1/admin/dashboard enforces 401 -> 403 -> 200 RBAC', async () => {
@@ -154,7 +158,8 @@ describe('API Security, Validation & Core Flows (e2e)', () => {
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
 
-    expect(okRes.body.kpis.totalOrders).toBe(0);
+    const okBody = okRes.body as { kpis: { totalOrders: number } };
+    expect(okBody.kpis.totalOrders).toBe(0);
   });
 
   it('POST /api/v1/orders/checkout requires Idempotency-Key header', async () => {

@@ -58,7 +58,9 @@ describe('ProductsService', () => {
       service.create({
         name: 'Wireless Mouse',
         categoryId: '00000000-0000-0000-0000-000000000001',
-        variants: [{ sku: 'WM-01', name: 'Black', priceCents: 2999, stock: 10 }],
+        variants: [
+          { sku: 'WM-01', name: 'Black', priceCents: 2999, stock: 10 },
+        ],
       }),
     ).rejects.toThrow(BadRequestException);
   });
@@ -72,7 +74,9 @@ describe('ProductsService', () => {
       service.create({
         name: 'Wireless Mouse',
         categoryId: 'cat-1',
-        variants: [{ sku: 'WM-01', name: 'Black', priceCents: 2999, stock: 10 }],
+        variants: [
+          { sku: 'WM-01', name: 'Black', priceCents: 2999, stock: 10 },
+        ],
       }),
     ).rejects.toThrow(ConflictException);
   });
@@ -91,9 +95,12 @@ describe('ProductsService', () => {
 
     const res = await service.softDelete('prod-1');
     expect(res.message).toBe('Product archived');
-    expect(prisma.product.update).toHaveBeenCalledWith({
-      where: { id: 'prod-1' },
-      data: { deletedAt: expect.any(Date), isActive: false },
-    });
+    const updateCalls = prisma.product.update.mock.calls as Array<
+      [{ where: { id: string }; data: { deletedAt: Date; isActive: boolean } }]
+    >;
+    expect(updateCalls).toHaveLength(1);
+    expect(updateCalls[0][0].where).toEqual({ id: 'prod-1' });
+    expect(updateCalls[0][0].data.isActive).toBe(false);
+    expect(updateCalls[0][0].data.deletedAt).toBeInstanceOf(Date);
   });
 });

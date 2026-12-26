@@ -316,9 +316,7 @@ export class ProductsService {
       where: { id: variantId },
       data: {
         ...(dto.name !== undefined ? { name: dto.name } : {}),
-        ...(dto.attributes !== undefined
-          ? { attributes: dto.attributes }
-          : {}),
+        ...(dto.attributes !== undefined ? { attributes: dto.attributes } : {}),
         ...(dto.priceCents !== undefined ? { priceCents: dto.priceCents } : {}),
         ...(dto.stock !== undefined ? { stock: dto.stock } : {}),
         ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
