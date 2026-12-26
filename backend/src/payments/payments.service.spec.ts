@@ -29,7 +29,11 @@ describe('PaymentsService', () => {
   beforeEach(() => {
     tx = {
       webhookEvent: { create: jest.fn() },
-      payment: { findUnique: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
+      payment: {
+        findUnique: jest.fn(),
+        findFirst: jest.fn(),
+        update: jest.fn(),
+      },
       order: { update: jest.fn() },
       refund: { findFirst: jest.fn(), create: jest.fn() },
     };
@@ -45,9 +49,7 @@ describe('PaymentsService', () => {
       ),
     };
     const configService = {
-      get: jest.fn((key: string) =>
-        key === 'NODE_ENV' ? 'test' : undefined,
-      ),
+      get: jest.fn((key: string) => (key === 'NODE_ENV' ? 'test' : undefined)),
     } as unknown as ConfigService;
 
     service = new PaymentsService(
@@ -93,10 +95,13 @@ describe('PaymentsService', () => {
   });
 
   it('handles duplicate webhook event idempotently via P2002', async () => {
-    const p2002 = new Prisma.PrismaClientKnownRequestError('Unique constraint', {
-      code: 'P2002',
-      clientVersion: '6.19.3',
-    });
+    const p2002 = new Prisma.PrismaClientKnownRequestError(
+      'Unique constraint',
+      {
+        code: 'P2002',
+        clientVersion: '6.19.3',
+      },
+    );
     tx.webhookEvent.create.mockRejectedValue(p2002);
 
     const res = await service.processWebhookEvent(
@@ -182,10 +187,11 @@ describe('PaymentsService', () => {
     });
 
     expect(tx.refund.create).toHaveBeenCalledTimes(1);
-    expect(tx.order.update).not.toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ status: OrderStatus.PAID }),
-      }),
-    );
+    const orderUpdateCalls = tx.order.update.mock.calls as Array<
+      [{ data: { status?: OrderStatus } }]
+    >;
+    expect(
+      orderUpdateCalls.some((call) => call[0].data.status === OrderStatus.PAID),
+    ).toBe(false);
   });
 });

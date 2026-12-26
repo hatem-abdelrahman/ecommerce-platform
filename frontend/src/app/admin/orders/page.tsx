@@ -45,7 +45,9 @@ export default function AdminOrdersPage() {
 
   useEffect(() => {
     if (user?.role === 'ADMIN' && accessToken) {
-      void loadOrders().catch(() => undefined);
+      Promise.resolve()
+        .then(() => loadOrders())
+        .catch(() => undefined);
     }
   }, [user, accessToken, loadOrders]);
 

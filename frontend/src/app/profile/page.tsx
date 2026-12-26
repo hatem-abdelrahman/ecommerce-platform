@@ -8,8 +8,8 @@ import { ApiError, apiRequest, SafeUser } from '@/lib/api';
 export default function ProfilePage() {
   const router = useRouter();
   const { user, accessToken, isLoading, setUser } = useAuth();
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
+  const [firstName, setFirstName] = useState<string | null>(null);
+  const [lastName, setLastName] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -17,13 +17,11 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!isLoading && !user) {
       router.replace('/login');
-      return;
-    }
-    if (user) {
-      setFirstName(user.firstName);
-      setLastName(user.lastName);
     }
   }, [isLoading, user, router]);
+
+  const effectiveFirstName = firstName ?? user?.firstName ?? '';
+  const effectiveLastName = lastName ?? user?.lastName ?? '';
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,7 +33,10 @@ export default function ProfilePage() {
       const updated = await apiRequest<SafeUser>('/users/me', {
         method: 'PATCH',
         accessToken,
-        body: JSON.stringify({ firstName, lastName }),
+        body: JSON.stringify({
+          firstName: effectiveFirstName,
+          lastName: effectiveLastName,
+        }),
       });
       setUser(updated);
       setStatusMsg('Profile updated.');
@@ -92,7 +93,7 @@ export default function ProfilePage() {
           <input
             type="text"
             required
-            value={firstName}
+            value={effectiveFirstName}
             onChange={(e) => setFirstName(e.target.value)}
             className="mt-1 w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
           />
@@ -104,7 +105,7 @@ export default function ProfilePage() {
           <input
             type="text"
             required
-            value={lastName}
+            value={effectiveLastName}
             onChange={(e) => setLastName(e.target.value)}
             className="mt-1 w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"
           />

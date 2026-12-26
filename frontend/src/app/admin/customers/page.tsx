@@ -36,7 +36,9 @@ export default function AdminCustomersPage() {
 
   useEffect(() => {
     if (user?.role === 'ADMIN' && accessToken) {
-      void loadCustomers().catch(() => undefined);
+      Promise.resolve()
+        .then(() => loadCustomers())
+        .catch(() => undefined);
     }
   }, [user, accessToken, loadCustomers]);
 

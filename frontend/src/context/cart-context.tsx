@@ -122,40 +122,45 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const refreshCart = useCallback(async () => {
     if (authLoading) return;
-    setIsLoading(true);
-    try {
-      if (user && accessToken) {
-        const guestItems = readGuestCart();
-        if (guestItems.length > 0) {
-          const merged = await apiRequest<BackendCartResponse>('/cart/merge', {
-            method: 'POST',
-            accessToken,
-            body: JSON.stringify({
-              items: guestItems.map((g) => ({
-                variantId: g.variantId,
-                quantity: g.quantity,
-              })),
-            }),
-          });
-          window.localStorage.removeItem(GUEST_CART_KEY);
-          applyBackendCart(merged);
-        } else {
-          const data = await apiRequest<BackendCartResponse>('/cart', {
-            accessToken,
-          });
-          applyBackendCart(data);
-        }
+    if (user && accessToken) {
+      const guestItems = readGuestCart();
+      if (guestItems.length > 0) {
+        const merged = await apiRequest<BackendCartResponse>('/cart/merge', {
+          method: 'POST',
+          accessToken,
+          body: JSON.stringify({
+            items: guestItems.map((g) => ({
+              variantId: g.variantId,
+              quantity: g.quantity,
+            })),
+          }),
+        });
+        window.localStorage.removeItem(GUEST_CART_KEY);
+        applyBackendCart(merged);
       } else {
-        applyGuestCart(readGuestCart());
+        const data = await apiRequest<BackendCartResponse>('/cart', {
+          accessToken,
+        });
+        applyBackendCart(data);
       }
-    } finally {
-      setIsLoading(false);
+    } else {
+      applyGuestCart(readGuestCart());
     }
   }, [authLoading, user, accessToken]);
 
   useEffect(() => {
-    void refreshCart();
-  }, [refreshCart]);
+    if (authLoading) return;
+    let active = true;
+    Promise.resolve()
+      .then(() => refreshCart())
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [authLoading, refreshCart]);
 
   const addItem = async (item: GuestCartMeta) => {
     if (user && accessToken) {

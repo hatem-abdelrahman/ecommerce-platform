@@ -48,7 +48,10 @@ export class WishlistService {
     return { message: 'Added to wishlist' };
   }
 
-  async remove(userId: string, productId: string): Promise<{ message: string }> {
+  async remove(
+    userId: string,
+    productId: string,
+  ): Promise<{ message: string }> {
     await this.prisma.wishlistItem.deleteMany({
       where: { userId, productId },
     });

@@ -30,7 +30,10 @@ describe('AuthService', () => {
     $transaction: jest.Mock;
   };
   let jwtService: { signAsync: jest.Mock; verifyAsync: jest.Mock };
-  let mailer: { sendEmailVerification: jest.Mock; sendPasswordReset: jest.Mock };
+  let mailer: {
+    sendEmailVerification: jest.Mock;
+    sendPasswordReset: jest.Mock;
+  };
 
   beforeEach(() => {
     prisma = {
@@ -67,7 +70,9 @@ describe('AuthService', () => {
         };
         return values[key] ?? fallback;
       }),
-      getOrThrow: jest.fn((key: string) => `${key}-secret-value-at-least-32-chars`),
+      getOrThrow: jest.fn(
+        (key: string) => `${key}-secret-value-at-least-32-chars`,
+      ),
     } as unknown as ConfigService;
 
     mailer = {
@@ -106,9 +111,10 @@ describe('AuthService', () => {
 
     expect(res.accessToken).toBe('signed-jwt-token');
     expect(res.user.role).toBe(Role.CUSTOMER);
-    const createArg = prisma.user.create.mock.calls[0][0] as {
-      data: { passwordHash: string; role: Role };
-    };
+    const createCalls = prisma.user.create.mock.calls as Array<
+      [{ data: { passwordHash: string; role: Role } }]
+    >;
+    const createArg = createCalls[0][0];
     expect(createArg.data.passwordHash.startsWith('$argon2id$')).toBe(true);
     expect(mailer.sendEmailVerification).toHaveBeenCalledTimes(1);
   });
@@ -168,10 +174,20 @@ describe('AuthService', () => {
     await expect(service.refresh('reused-token')).rejects.toThrow(
       UnauthorizedException,
     );
-    expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
-      where: { familyId: 'fam-1', revokedAt: null },
-      data: { revokedAt: expect.any(Date) },
+    const updateCalls = prisma.refreshToken.updateMany.mock.calls as Array<
+      [
+        {
+          where: { familyId: string; revokedAt: null };
+          data: { revokedAt: Date };
+        },
+      ]
+    >;
+    expect(updateCalls).toHaveLength(1);
+    expect(updateCalls[0][0].where).toEqual({
+      familyId: 'fam-1',
+      revokedAt: null,
     });
+    expect(updateCalls[0][0].data.revokedAt).toBeInstanceOf(Date);
   });
 
   it('rejects expired or already used email verification token', async () => {

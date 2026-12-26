@@ -26,6 +26,7 @@
     "@nestjs/jwt": "^12.0.5",
     "@nestjs/passport": "^12.0.2",
     "@nestjs/platform-express": "^11.0.1",
+    "@nestjs/swagger": "^11.4.8",
     "@nestjs/throttler": "^6.8.0",
     "@prisma/client": "^6.19.3",
     "argon2": "^0.45.2",
@@ -91,7 +92,7 @@
       ]
     },
     "transformIgnorePatterns": [
-      "node_modules/(?!(@nestjs/config|@nestjs/jwt|@nestjs/throttler)/)"
+      "node_modules/(?!(@nestjs/config|@nestjs/jwt|@nestjs/throttler|@nestjs/passport|@nestjs/swagger)/)"
     ],
     "collectCoverageFrom": [
       "**/*.(t|j)s"

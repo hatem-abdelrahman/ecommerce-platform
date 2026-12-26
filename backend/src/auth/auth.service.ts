@@ -302,8 +302,10 @@ export class AuthService {
   private async issueTokenPair(user: SafeUser): Promise<AuthTokensResult> {
     const familyId = randomUUID();
     const accessToken = await this.signAccessToken(user);
-    const { refreshToken, tokenHash, expiresAt } =
-      await this.signRefreshToken(user.id, familyId);
+    const { refreshToken, tokenHash, expiresAt } = await this.signRefreshToken(
+      user.id,
+      familyId,
+    );
 
     await this.prisma.refreshToken.create({
       data: {
@@ -323,8 +325,10 @@ export class AuthService {
     familyId: string,
   ): Promise<AuthTokensResult> {
     const accessToken = await this.signAccessToken(user);
-    const { refreshToken, tokenHash, expiresAt } =
-      await this.signRefreshToken(user.id, familyId);
+    const { refreshToken, tokenHash, expiresAt } = await this.signRefreshToken(
+      user.id,
+      familyId,
+    );
 
     await this.prisma.$transaction([
       this.prisma.refreshToken.update({

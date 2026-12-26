@@ -2,7 +2,6 @@
 
 import React, {
   createContext,
-  useCallback,
   useContext,
   useEffect,
   useState,
@@ -31,24 +30,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const restoreSession = useCallback(async () => {
-    try {
-      const data = await apiRequest<AuthResponse>('/auth/refresh', {
-        method: 'POST',
-      });
-      setAccessToken(data.accessToken);
-      setUser(data.user);
-    } catch {
-      setAccessToken(null);
-      setUser(null);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    void restoreSession();
-  }, [restoreSession]);
+    let active = true;
+    apiRequest<AuthResponse>('/auth/refresh', { method: 'POST' })
+      .then((data) => {
+        if (!active) return;
+        setAccessToken(data.accessToken);
+        setUser(data.user);
+      })
+      .catch(() => {
+        if (!active) return;
+        setAccessToken(null);
+        setUser(null);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const login = async (email: string, password: string) => {
     const data = await apiRequest<AuthResponse>('/auth/login', {

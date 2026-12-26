@@ -30,10 +30,7 @@ export class CartController {
   }
 
   @Post('items')
-  addItem(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: AddCartItemDto,
-  ) {
+  addItem(@CurrentUser() user: AuthenticatedUser, @Body() dto: AddCartItemDto) {
     return this.cartService.addItem(user.id, dto);
   }
 
@@ -55,10 +52,7 @@ export class CartController {
   }
 
   @Post('merge')
-  mergeCart(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: MergeCartDto,
-  ) {
+  mergeCart(@CurrentUser() user: AuthenticatedUser, @Body() dto: MergeCartDto) {
     return this.cartService.mergeCart(user.id, dto);
   }
 

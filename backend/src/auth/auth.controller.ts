@@ -56,9 +56,9 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<{ accessToken: string; user: SafeUser }> {
-    const rawRefreshToken = (req.cookies as Record<string, string> | undefined)?.[
-      REFRESH_COOKIE_NAME
-    ];
+    const rawRefreshToken = (
+      req.cookies as Record<string, string> | undefined
+    )?.[REFRESH_COOKIE_NAME];
     const result = await this.authService.refresh(rawRefreshToken ?? '');
     this.setRefreshCookie(res, result.refreshToken);
     return { accessToken: result.accessToken, user: result.user };
@@ -70,9 +70,9 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<{ message: string }> {
-    const rawRefreshToken = (req.cookies as Record<string, string> | undefined)?.[
-      REFRESH_COOKIE_NAME
-    ];
+    const rawRefreshToken = (
+      req.cookies as Record<string, string> | undefined
+    )?.[REFRESH_COOKIE_NAME];
     const result = await this.authService.logout(rawRefreshToken);
     res.clearCookie(REFRESH_COOKIE_NAME, { path: '/api/v1/auth' });
     return result;
@@ -101,8 +101,7 @@ export class AuthController {
   }
 
   private setRefreshCookie(res: Response, token: string): void {
-    const isProd =
-      this.configService.get<string>('NODE_ENV') === 'production';
+    const isProd = this.configService.get<string>('NODE_ENV') === 'production';
     const days = this.configService.get<number>('JWT_REFRESH_EXPIRES_DAYS', 7);
 
     res.cookie(REFRESH_COOKIE_NAME, token, {

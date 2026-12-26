@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/context/auth-context';
 import { apiRequest } from '@/lib/api';
 import { formatPrice, Product } from '@/lib/catalog';
@@ -13,26 +13,26 @@ export default function WishlistPage() {
   const [items, setItems] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const loadWishlist = useCallback(async () => {
-    if (!accessToken) return;
-    setLoading(true);
-    try {
-      const data = await apiRequest<Product[]>('/wishlist', { accessToken });
-      setItems(data);
-    } finally {
-      setLoading(false);
-    }
-  }, [accessToken]);
-
   useEffect(() => {
     if (!isLoading && !user) {
       router.replace('/login');
       return;
     }
     if (user && accessToken) {
-      void loadWishlist();
+      let active = true;
+      apiRequest<Product[]>('/wishlist', { accessToken })
+        .then((data) => {
+          if (active) setItems(data);
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+      return () => {
+        active = false;
+      };
     }
-  }, [isLoading, user, accessToken, router, loadWishlist]);
+  }, [isLoading, user, accessToken, router]);
 
   const remove = async (productId: string) => {
     if (!accessToken) return;

@@ -40,3 +40,6 @@ Thumbs.db
 # Local uploaded media
 uploads/
 
+# Local DB backups
+backups/
+

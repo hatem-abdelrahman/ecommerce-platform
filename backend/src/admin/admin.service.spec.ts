@@ -11,7 +11,12 @@ describe('AdminService', () => {
     refreshToken: { updateMany: jest.Mock };
   };
   let prisma: {
-    order: { aggregate: jest.Mock; count: jest.Mock; groupBy: jest.Mock; findMany: jest.Mock };
+    order: {
+      aggregate: jest.Mock;
+      count: jest.Mock;
+      groupBy: jest.Mock;
+      findMany: jest.Mock;
+    };
     user: { count: jest.Mock; findMany: jest.Mock };
     orderItem: { groupBy: jest.Mock };
     productVariant: { findMany: jest.Mock };
