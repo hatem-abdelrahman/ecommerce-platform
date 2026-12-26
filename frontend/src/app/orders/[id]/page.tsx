@@ -73,9 +73,11 @@ function OrderDetailContent() {
       return;
     }
     if (user && accessToken && params.id) {
-      void loadOrder().catch((err) => {
-        setError(err instanceof ApiError ? err.message : 'Order not found');
-      });
+      Promise.resolve()
+        .then(() => loadOrder())
+        .catch((err) => {
+          setError(err instanceof ApiError ? err.message : 'Order not found');
+        });
     }
   }, [isLoading, user, accessToken, params.id, router, loadOrder]);
 

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { apiRequest } from '@/lib/api';
 import {
   Category,
@@ -26,40 +26,44 @@ export default function ProductsPage() {
   const [loading, setLoading] = useState(true);
   const limit = 12;
 
-  const loadCatalog = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({
-        page: String(page),
-        limit: String(limit),
-        sort,
-      });
-      if (selectedCategory) params.set('category', selectedCategory);
-      if (search.trim()) params.set('search', search.trim());
-      if (inStockOnly) params.set('inStock', 'true');
-      if (minPriceDollars.trim()) {
-        params.set(
-          'minPriceCents',
-          String(Math.round(Number(minPriceDollars) * 100)),
-        );
-      }
-      if (maxPriceDollars.trim()) {
-        params.set(
-          'maxPriceCents',
-          String(Math.round(Number(maxPriceDollars) * 100)),
-        );
-      }
-
-      const data = await apiRequest<PaginatedProducts>(
-        `/products?${params.toString()}`,
+  useEffect(() => {
+    let active = true;
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(limit),
+      sort,
+    });
+    if (selectedCategory) params.set('category', selectedCategory);
+    if (search.trim()) params.set('search', search.trim());
+    if (inStockOnly) params.set('inStock', 'true');
+    if (minPriceDollars.trim()) {
+      params.set(
+        'minPriceCents',
+        String(Math.round(Number(minPriceDollars) * 100)),
       );
-      setProducts(data.items);
-      setTotal(data.total);
-    } catch {
-      setProducts([]);
-    } finally {
-      setLoading(false);
     }
+    if (maxPriceDollars.trim()) {
+      params.set(
+        'maxPriceCents',
+        String(Math.round(Number(maxPriceDollars) * 100)),
+      );
+    }
+
+    apiRequest<PaginatedProducts>(`/products?${params.toString()}`)
+      .then((data) => {
+        if (!active) return;
+        setProducts(data.items);
+        setTotal(data.total);
+      })
+      .catch(() => {
+        if (active) setProducts([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [
     page,
     selectedCategory,
@@ -75,10 +79,6 @@ export default function ProductsPage() {
       .then(setCategories)
       .catch(() => setCategories([]));
   }, []);
-
-  useEffect(() => {
-    void loadCatalog();
-  }, [loadCatalog]);
 
   const totalPages = Math.max(1, Math.ceil(total / limit));
 

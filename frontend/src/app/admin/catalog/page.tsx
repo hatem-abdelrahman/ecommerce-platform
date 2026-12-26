@@ -33,7 +33,9 @@ export default function AdminCatalogPage() {
 
   useEffect(() => {
     if (user?.role === 'ADMIN' && accessToken) {
-      void loadData().catch(() => undefined);
+      Promise.resolve()
+        .then(() => loadData())
+        .catch(() => undefined);
     }
   }, [user, accessToken, loadData]);
 

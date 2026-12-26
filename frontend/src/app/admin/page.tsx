@@ -63,7 +63,9 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     if (user?.role === 'ADMIN' && accessToken) {
-      void loadDashboard().catch(() => undefined);
+      Promise.resolve()
+        .then(() => loadDashboard())
+        .catch(() => undefined);
     }
   }, [user, accessToken, loadDashboard]);
 

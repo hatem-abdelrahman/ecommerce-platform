@@ -83,7 +83,9 @@ export default function CheckoutPage() {
       return;
     }
     if (user && accessToken) {
-      void loadCheckoutData().catch(() => undefined);
+      Promise.resolve()
+        .then(() => loadCheckoutData())
+        .catch(() => undefined);
     }
   }, [authLoading, user, accessToken, router, loadCheckoutData]);
 
