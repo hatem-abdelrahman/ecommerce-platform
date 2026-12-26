@@ -92,7 +92,7 @@
       ]
     },
     "transformIgnorePatterns": [
-      "node_modules/(?!(@nestjs/config|@nestjs/jwt|@nestjs/throttler)/)"
+      "node_modules/(?!(@nestjs/config|@nestjs/jwt|@nestjs/throttler|@nestjs/passport|@nestjs/swagger)/)"
     ],
     "collectCoverageFrom": [
       "**/*.(t|j)s"
